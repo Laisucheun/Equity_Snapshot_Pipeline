@@ -31,7 +31,7 @@ Output
 ------
 Live progress table on stdout, a summary (match counts + MAE per metric,
 ❌ tickers, yfinance-fallback usage rates), and a full CSV report at
-scripts/cash_metrics_validation_report.csv.
+validation/cash_metrics_validation_report.csv.
 """
 
 import os
@@ -50,7 +50,7 @@ from core.orchestrator import EquityAnalystOrchestrator
 from runners.main import TICKERS as MAG7_TICKERS, EDGAR_IDENTITY
 
 _DEFAULT_RATINGS_CSV = os.path.join(_PROJECT_ROOT, "ratings.csv")
-_REPORT_PATH         = os.path.join(_SCRIPT_DIR, "cash_metrics_validation_report.csv")
+_REPORT_PATH         = os.path.join(_PROJECT_ROOT, "validation", "cash_metrics_validation_report.csv")
 
 _METRICS = ["net_income", "cfo", "capex", "fcf", "ev_fcf", "ev_cfo", "fcf_ev", "cfo_ev", "cfo_share"]
 _PP_METRICS = {"fcf_ev", "cfo_ev"}  # these are already percentages -- delta expressed in pp, not %-of-%

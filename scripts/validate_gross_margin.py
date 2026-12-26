@@ -23,7 +23,7 @@ Output
 ------
 Live progress table on stdout, a summary (counts by match bucket, mean
 absolute error, list of failures), and a full CSV report at
-scripts/gross_margin_validation_report.csv.
+validation/gross_margin_validation_report.csv.
 """
 
 import os
@@ -43,7 +43,7 @@ from core.agents import _parse_pct
 from runners.main import TICKERS as MAG7_TICKERS, EDGAR_IDENTITY
 
 _DEFAULT_RATINGS_CSV = os.path.join(_PROJECT_ROOT, "ratings.csv")
-_REPORT_PATH         = os.path.join(_SCRIPT_DIR, "gross_margin_validation_report.csv")
+_REPORT_PATH         = os.path.join(_PROJECT_ROOT, "validation", "gross_margin_validation_report.csv")
 
 _MATCH_THRESHOLD  = 4   # pp -- within this = OK
 _WARN_THRESHOLD   = 8   # pp -- within this (and beyond _MATCH_THRESHOLD) = WARN

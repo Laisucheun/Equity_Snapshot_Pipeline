@@ -29,7 +29,7 @@ Usage
 
 Output
 ------
-Progress line per ticker, and scripts/summary_reconciliation_report.csv
+Progress line per ticker, and validation/summary_reconciliation_report.csv
 (ticker, sector, status, n_checks, n_mismatches, mismatch_detail).
 """
 
@@ -47,7 +47,7 @@ from core.orchestrator import EquityAnalystOrchestrator
 from core.renderer import _build_exec_summary, check_summary_mismatches
 
 _DEFAULT_RATINGS_CSV = os.path.join(_PROJECT_ROOT, "ratings.csv")
-_REPORT_PATH = os.path.join(_SCRIPT_DIR, "summary_reconciliation_report.csv")
+_REPORT_PATH = os.path.join(_PROJECT_ROOT, "validation", "summary_reconciliation_report.csv")
 _FIELDS = ["ticker", "sector", "status", "n_checks", "n_mismatches", "mismatch_detail"]
 EDGAR_IDENTITY = "Your Name your@email.com"
 
