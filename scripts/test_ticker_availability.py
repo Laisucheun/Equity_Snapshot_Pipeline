@@ -19,7 +19,7 @@ Usage
 Output
 ------
 Live progress table on stdout, an edge-case summary, run statistics, and
-a full CSV report at scripts/ticker_availability_report.csv.
+a full CSV report at validation/ticker_availability_report.csv.
 """
 
 import os
@@ -36,7 +36,7 @@ import data.facts_processor as fp
 from runners.main import TICKERS as MAG7_TICKERS, EDGAR_IDENTITY
 
 _DEFAULT_RATINGS_CSV = os.path.join(_PROJECT_ROOT, "ratings.csv")
-_REPORT_PATH         = os.path.join(_SCRIPT_DIR, "ticker_availability_report.csv")
+_REPORT_PATH         = os.path.join(_PROJECT_ROOT, "validation", "ticker_availability_report.csv")
 
 _MIN_US_GAAP_CONCEPTS = 50     # same threshold as data/facts_processor.py's _get_cik
 _DELAY_SECS           = 1      # courtesy delay between tickers -- SEC rate limits

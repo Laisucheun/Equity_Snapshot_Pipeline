@@ -54,7 +54,7 @@ Usage
 
 Output
 ------
-Progress line per ticker, and scripts/universe_validation_report.csv --
+Progress line per ticker, and validation/universe_validation_report.csv --
 one row per ticker, column groups avail_*/gm_*/cash_<metric>_*/summary_*.
 Resumable: skips any ticker already present in that CSV on startup.
 """
@@ -81,7 +81,7 @@ import validate_summary_reconciliation as vsr
 from runners.main import TICKERS as MAG7_TICKERS
 
 _DEFAULT_RATINGS_CSV = os.path.join(_PROJECT_ROOT, "ratings.csv")
-_REPORT_PATH = os.path.join(_SCRIPT_DIR, "universe_validation_report.csv")
+_REPORT_PATH = os.path.join(_PROJECT_ROOT, "validation", "universe_validation_report.csv")
 EDGAR_IDENTITY = "Your Name your@email.com"
 
 _CASH_METRICS = vcm._METRICS

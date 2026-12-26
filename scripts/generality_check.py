@@ -57,7 +57,7 @@ _PEER_LOADER = PeerComparisonLoader()
 
 _ROOT       = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _RATINGS    = os.path.join(_ROOT, "ratings.csv")
-_DEFAULT_OUT = os.path.join(_ROOT, "scripts", "generality_check_report.csv")
+_DEFAULT_OUT = os.path.join(_ROOT, "validation", "generality_check_report.csv")
 
 _COLUMNS = ["ticker", "split_detected", "classification", "periods_corrected",
             "periods_suppressed", "implied_ratio", "interest_contradiction",
