@@ -14,7 +14,7 @@ pandas==3.0.2
 # PDF generation
 reportlab==4.4.10
 
-# PDF validation (test_pipeline.py only)
+# PDF stitching of batch output (core/orchestrator.py)
 pypdf==5.9.0
 
 # LLM-based structured guidance extraction (Section 7)

@@ -97,7 +97,11 @@ python run.py
 
 PDFs are saved automatically to `~/Desktop/EquityReports/`. No path configuration needed.
 
-> **SEC identity required.** Set `EDGAR_IDENTITY` in `core/config.py` as `"Your Name your@email.com"`. This is a courtesy requirement for SEC rate limiting, not authentication.
+> **SEC identity required.** Set `EDGAR_IDENTITY` at the top of `runners/main.py` as `"Your Name your@email.com"`. This is a courtesy requirement for SEC rate limiting, not authentication.
+
+> **API keys (optional).** Put them in a `.env` file in the project root: `FRED_API_KEY` for credit spreads (cost of debt, WACC) and `ANTHROPIC_API_KEY` for the structured guidance extraction in Section 7. Without them those sections show N/A; everything else runs.
+
+> **FinBERT tone (optional).** Tone classification uses FinBERT when `transformers` and `torch` are installed (`pip install transformers torch`); they are left out of `requirements.txt` because of their size.
 
 ### DataFrame output (no PDF)
 
@@ -113,16 +117,31 @@ result = orch.run_data_only("MSFT", sector="Technology")
 ## File Structure
 
 ```
-EquityAnalystReport/
+Equity_Snapshot_Pipeline/
 │
 ├── run.py                     # Single entry point — python run.py [TICKER]
+├── pipeline_config.csv        # Tunable red-flag thresholds (committed)
+├── ratings.csv                # Credit ratings, manually maintained (committed)
+├── ratings_template.csv       # Column layout for ratings.csv
+├── ratings_verification_status.csv  # Which ratings were checked against agency/IR sources
+├── us_gaap_debt_tags.csv      # XBRL debt tag reference
+├── run_insider_validation_insider_transaction.py  # Form 4 insider-data validation run
+├── DEBT_PIPELINE_README.md    # Debt maturity / cost-of-debt module notes
+├── equity_pipeline_guide.md   # Longer walkthrough of the pipeline
 │
 ├── core/                      # Pipeline brain
 │   ├── orchestrator.py        # run() → PDF, run_data_only() → DataFrame
 │   ├── agents.py              # Five analyst agents + sector routing + red flag logic
 │   ├── data_layer.py          # XBRL ingestion, StatementProfile classes, fallback chains
 │   ├── renderer.py            # ReportLab PDF renderer
-│   └── config.py              # EDGAR identity, paths, global settings
+│   └── config.py              # .env keys (FRED, Anthropic) and ratings.csv loader
+│
+├── data/                      # XBRL facts processing & caching
+│   ├── facts_processor.py
+│   ├── filing_cache.py
+│   ├── query_cache.py
+│   ├── quarterly_processor.py
+│   └── enrich_waterfall.py
 │
 ├── ingestion/                 # Everything that fetches raw data
 │   ├── edgar_transcript.py
@@ -130,16 +149,10 @@ EquityAnalystReport/
 │   ├── fool_transcript_db.py
 │   ├── debt_note_fetcher.py
 │   ├── xbrl_debt_fetcher.py
+│   ├── probe_xbrl_debt.py     # How many filers tag debt tranches in XBRL
 │   ├── ownership_loader.py
 │   ├── insider_transactions.py
 │   └── short_interest_loader.py
-│
-├── processing/                # Data cleaning & enrichment
-│   ├── facts_processor.py
-│   ├── filing_cache.py
-│   ├── query_cache.py
-│   ├── quarterly_processor.py
-│   └── enrich_waterfall.py
 │
 ├── market/                    # Live market data
 │   ├── price_context.py       # 52w range, SMA, volume
@@ -166,22 +179,24 @@ EquityAnalystReport/
 │   ├── finbert_label.py
 │   ├── tune_tone.py
 │   ├── query_ownership.py
-│   ├── validate_pipeline.py
-│   └── diagnose_tags.py       # XBRL tag diagnostic utility
+│   └── validate_pipeline.py   # XBRL gap analysis: which tags fail to resolve, per sector
 │
-├── runners/                   # Batch scripts
-│   ├── main.py                # MAG7 batch runner
-│   └── run_insider_validation_insider_transaction.py
+├── runners/
+│   └── main.py                # MAG7 batch runner (EDGAR_IDENTITY, output folder)
 │
-├── data/                      # Local data files — see Required Manual Setup
-│   ├── config/
-│   │   ├── pipeline_config.csv        # Tunable thresholds (committed)
-│   │   └── us_gaap_debt_tags.csv      # XBRL tag reference (committed)
-│   ├── financials/
-│   │   └── Basel_III/                 # FR Y-9C files — manual download required
-│   └── cache/                         # Auto-generated at runtime — not committed
+├── scripts/                   # Validation sweeps against consensus / yfinance
+│   ├── validate_universe.py
+│   ├── validate_gross_margin.py
+│   ├── validate_cash_metrics.py
+│   ├── validate_summary_reconciliation.py
+│   ├── generality_check.py
+│   └── test_ticker_availability.py
 │
-├── ratings_template.csv       # Copy to ratings.csv and fill before running
+├── validation/                # Latest CSV output of the scripts above (committed)
+│
+├── processing/                # Empty package, kept for older imports
+│
+├── Industry Files/Financials/Basel_III/   # FR Y-9C files — manual download, not committed
 ├── requirements.txt
 └── README.md
 ```
@@ -449,7 +464,7 @@ Operating leverage is flagged as non-representative (rather than suppressed) whe
 
 ## Configuration
 
-All thresholds and benchmarks live in `data/config/pipeline_config.csv`. Edit the `value` column to adjust when flags fire — no code changes required.
+All thresholds and benchmarks live in `pipeline_config.csv` in the project root. Edit the `value` column to adjust when flags fire — no code changes required.
 
 ```
 key,value,description
@@ -508,7 +523,7 @@ Required for Tier 1, Total Capital, and Tier 1 Leverage ratios for US bank holdi
 
 - Download `BHCF{YYYYMMDD}.txt` from: https://www.ffiec.gov/npw/FinancialReport/FinancialDataDownload
 - Also download `XML_ATTRIBUTES_ACTIVE.XML` from the FFIEC NIC family (same page)
-- Place under: `data/financials/Basel_III/{YYYY}/BHCF{YYYYMMDD}.txt`
+- Place under: `Industry Files/Financials/Basel_III/{YYYY}/BHCF{YYYYMMDD}.txt` (a flat `Basel_III/BHCF{YYYYMMDD}.txt` also works)
 
 Pipeline degrades gracefully to `N/A` if files are absent.
 
@@ -516,7 +531,7 @@ Pipeline degrades gracefully to `N/A` if files are absent.
 
 ### 3. pipeline_config.csv (included in repo)
 
-Already committed. Edit `data/config/pipeline_config.csv` to tune red-flag thresholds without touching code.
+Already committed. Edit `pipeline_config.csv` in the project root to tune red-flag thresholds without touching code.
 
 ---
 
@@ -540,20 +555,20 @@ A configurable delay between runs (default 8 seconds) prevents SEC rate limiting
 
 ## Diagnostics
 
-`utils/diagnose_tags.py` inspects the raw XBRL DataFrames for a given ticker to identify what standard concept tags are actually filed. Use this when a metric shows N/A unexpectedly.
+When a metric shows N/A unexpectedly, look at which XBRL tags the company actually files before adding tag candidates:
 
 ```bash
-# Search for a concept by name fragment
-python utils/diagnose_tags.py MSFT --search "depreciation"
+# Gap analysis: which standard tags fail to resolve, for whom, and which raw
+# XBRL concepts appear most often (writes ./phase2_output/)
+python utils/validate_pipeline.py --ticker AAPL MSFT NVDA
+python utils/validate_pipeline.py --sector Technology
 
-# Find which tag resolves to a specific dollar value
-python utils/diagnose_tags.py BAC --value 60096000000
+# Debt tranches: how many filers tag rate / face amount / maturity in XBRL
+python ingestion/probe_xbrl_debt.py --ticker AIG BNY AKAM
 
-# Show all rows for a standard concept
-python utils/diagnose_tags.py BAC --concept NetInterestIncome
-
-# Export all TSVs for a ticker
-python utils/diagnose_tags.py TSLA --out ./diag_out
+# Consensus checks across the universe (CSV output in validation/)
+python scripts/validate_gross_margin.py
+python scripts/validate_cash_metrics.py
 ```
 
 ---
@@ -563,7 +578,7 @@ python utils/diagnose_tags.py TSLA --out ./diag_out
 > This section validates **net margin**. Gross margin has its own, separate,
 > more recent validation — run `python scripts/validate_gross_margin.py`
 > (full methodology and current results in
-> `scripts/gross_margin_validation_report.csv`; see also
+> `validation/gross_margin_validation_report.csv`; see also
 > [Sector Routing](#sector-routing) for how gross margin is now computed).
 > Latest run: 380 KPI-eligible tickers (Financials/NIM, Energy/Operating
 > Cost Ratio, Utilities, and REITs excluded as non-comparable metrics by
@@ -604,7 +619,7 @@ The 40 tickers outside ±4pp fall into four categories — none are pipeline err
 
 **6. Validated, not assumed.** Every change is verified against public consensus before being declared fixed. Issues are classified by root cause before being patched.
 
-**7. Diagnose before guessing.** When a metric is wrong, the first step is always `diagnose_tags.py` rather than adding tag candidates blindly.
+**7. Diagnose before guessing.** When a metric is wrong, the first step is always to check which XBRL tags the company actually files (see [Diagnostics](#diagnostics)) rather than adding tag candidates blindly.
 
 ---
 
@@ -642,14 +657,15 @@ The 40 tickers outside ±4pp fall into four categories — none are pipeline err
 edgartools        # SEC EDGAR ingestion and XBRL parsing
 yfinance          # Market prices, analyst targets, estimate revisions, peers, ownership
 reportlab         # PDF generation
-pandas
-numpy
-requests          # ERP and FRED data fetching
-transformers      # FinBERT sentiment (GuidanceAgent)
-torch             # FinBERT backend
+pandas, numpy
+requests, httpx   # ERP, FRED and SEC HTTP calls
+anthropic         # Section 7 structured guidance extraction (needs ANTHROPIC_API_KEY)
+python-dotenv     # .env loader
+pypdf             # PDF stitching of batch output
+transformers, torch  # optional: FinBERT tone (not in requirements.txt)
 ```
 
-See `requirements.txt` for pinned versions. Python 3.10+ required.
+See `requirements.txt` for pinned versions. Python 3.10+ required (tested on 3.12).
 
 ---
 
